@@ -1,0 +1,760 @@
+######################################################################
+##################   Série CO2 - Volcan Etna   #######################
+######################################################################
+
+
+### Mettre le répertoire courant et télécharger les librairies
+
+library(tseries); library(fpp2)
+library(xts); library(seasonal)
+library(astsa)
+library(ggplot2); library(TSA)
+library(forecast); library(timeSeries)
+library(dynlm); library(fma)
+library(nlme); library(expsmooth)
+library(fpp3); library(urca)
+library(caret)
+
+# Fonction pour calculer les t-statistiques
+t_stat <- function(entree){
+  se <- sqrt(diag(vcov(entree)))
+  coef.sans.zero = coef(entree)[coef(entree) != 0]
+  result = coef.sans.zero / se
+  return(result)
+}
+
+
+### Lecture des données
+
+x <- read.table("dioxcar.txt")
+dioxcar <- ts(x, start=c(1993,2), frequency=12)
+
+
+### Tracé de la série
+
+autoplot(dioxcar, main = "Émissions mensuelles de CO2 - Volcan Etna", 
+         xlab = "Années", ylab = "CO2 (ppm)", col = "blue") ## à commenter
+
+
+### Homoscédasticité
+
+BoxCox.lambda(dioxcar)
+
+
+### Décomposition
+
+fit_decomp <- decompose(dioxcar, type = "multiplicative")
+autoplot(fit_decomp) + xlab("Année") +
+  ggtitle("Décomposition multiplicative de la série CO2")
+
+
+### Saisonnalité
+
+ggseasonplot(dioxcar, year.labels = TRUE, year.labels.left = TRUE) +
+  ylab("CO2 (ppm)") + 
+  ggtitle("Émissions de CO2 - Volcan Etna")
+
+
+### Corrélogrammes - série originale
+
+dioxcar %>% ggtsdisplay(lag=48)  ## à commenter
+
+
+### Différenciation saisonnière (D=1)
+
+dioxcar %>% diff(lag=12) %>%
+  ggtsdisplay(xlab="Années", 
+              main="Série CO2 différenciée saisonnièrement") ## à commenter
+
+
+### Tests de stationnarité
+
+adf.test(diff(dioxcar, 12))
+kpss.test(diff(dioxcar, 12))
+
+
+### D=1 et d=1 ou seulement D=1 ?
+
+adf.test(diff(dioxcar, 12))
+kpss.test(diff(dioxcar, 12))
+
+
+### Différenciation complète (D=1, d=1)
+
+acf2(diff(diff(dioxcar, 12)))  ## à commenter
+
+
+### Modèle (i)
+
+(fit1 <- Arima(dioxcar, order=c(0,1,0), 
+               seasonal=list(order=c(1,1,1), period=12)))
+
+t_stat(fit1)
+
+autoplot(fit1)
+
+residuals(fit1) %>% ggtsdisplay
+
+t.test(residuals(fit1))
+
+checkresiduals(fit1)
+
+shapiro.test(fit1$resid)
+
+
+### Modèle (ii)
+
+(fit2 <- Arima(dioxcar, order=c(1,1,1), 
+               seasonal=list(order=c(0,1,1), period=12)))
+
+t_stat(fit2)
+
+autoplot(fit2)
+
+residuals(fit2) %>% ggtsdisplay
+
+t.test(residuals(fit2))
+
+checkresiduals(fit2)
+
+shapiro.test(fit2$resid)
+
+
+### Modèle (iii)
+
+(fit3 <- Arima(dioxcar, order=c(1,1,0), 
+               seasonal=list(order=c(0,1,1), period=12)))
+
+t_stat(fit3)
+
+autoplot(fit3)
+
+residuals(fit3) %>% ggtsdisplay
+
+t.test(residuals(fit3))
+
+checkresiduals(fit3)
+
+shapiro.test(fit3$resid)
+
+
+### Modèle (iv)
+
+(fit4 <- Arima(dioxcar, order=c(2,1,0), 
+               seasonal=list(order=c(0,1,1), period=12)))
+
+t_stat(fit4)
+
+autoplot(fit4)
+
+residuals(fit4) %>% ggtsdisplay
+
+t.test(residuals(fit4))
+
+checkresiduals(fit4)
+
+shapiro.test(fit4$resid)
+
+
+### Modèle (v)
+
+(fit5 <- Arima(dioxcar, order=c(1,1,1), 
+               seasonal=list(order=c(0,1,1), period=12)))
+
+t_stat(fit5)
+
+autoplot(fit5)
+
+residuals(fit5) %>% ggtsdisplay
+
+t.test(residuals(fit5))
+
+checkresiduals(fit5)
+
+shapiro.test(fit5$resid)
+
+
+### Modèle (vi)
+
+(fit6 <- Arima(dioxcar, order=c(2,1,0), 
+               seasonal=list(order=c(0,1,1), period=12)))
+
+t_stat(fit6)
+
+autoplot(fit6)
+
+residuals(fit6) %>% ggtsdisplay
+
+t.test(residuals(fit6))
+
+checkresiduals(fit6)
+
+shapiro.test(fit6$resid)
+
+
+### Modèle (vii)
+
+(fit7 <- Arima(dioxcar, order=c(2,1,1), 
+               seasonal=list(order=c(0,1,1), period=12)))
+
+t_stat(fit7)
+
+autoplot(fit7)
+
+residuals(fit7) %>% ggtsdisplay
+
+t.test(residuals(fit7))
+
+checkresiduals(fit7)
+
+shapiro.test(fit7$resid)
+
+
+### Modèle (viii)
+
+(fit8 <- Arima(dioxcar, order=c(1,1,2), 
+               seasonal=list(order=c(0,1,1), period=12)))
+
+t_stat(fit8)
+
+autoplot(fit8)
+
+residuals(fit8) %>% ggtsdisplay
+
+t.test(residuals(fit8))
+
+checkresiduals(fit8)
+
+shapiro.test(fit8$resid)
+
+
+### Modèle (ix)
+
+(fit9 <- Arima(dioxcar, order=c(1,1,0), 
+               seasonal=list(order=c(0,1,2), period=12)))
+
+t_stat(fit9)
+
+autoplot(fit9)
+
+residuals(fit9) %>% ggtsdisplay
+
+t.test(residuals(fit9))
+
+checkresiduals(fit9)
+
+shapiro.test(fit9$resid)
+
+
+### Sélection automatique
+
+(fit_auto <- auto.arima(dioxcar, 
+                        seasonal=TRUE,
+                        stepwise=FALSE,
+                        approximation=FALSE,
+                        trace=TRUE))
+
+
+### Modèle (x) :e choix du test automatique
+
+(fit10 <- Arima(dioxcar, order=c(0,1,3), 
+                seasonal=list(order=c(0,1,1), period=12)))
+
+t_stat(fit10)
+
+autoplot(fit10)
+
+residuals(fit10) %>% ggtsdisplay
+
+t.test(residuals(fit10))
+
+checkresiduals(fit10)
+
+shapiro.test(fit10$resid)
+
+
+### Modèle (xi)
+
+(fit11 <- Arima(dioxcar, order=c(0,1,3),
+                fixed=c(NA, 0, NA, NA),
+                seasonal=list(order=c(0,1,1), period=12)))
+
+t_stat(fit11)
+
+autoplot(fit11)
+
+residuals(fit11) %>% ggtsdisplay
+
+t.test(residuals(fit11))
+
+checkresiduals(fit11)
+
+shapiro.test(fit11$resid)
+
+
+### Modèle (xii)
+
+(fit12 <- Arima(dioxcar, order=c(0,1,3),
+                fixed=c(NA, 0, 0, NA),
+                seasonal=list(order=c(0,1,1), period=12)))
+
+t_stat(fit12)
+
+autoplot(fit12)
+
+residuals(fit12) %>% ggtsdisplay
+
+t.test(residuals(fit12))
+
+checkresiduals(fit12)
+
+shapiro.test(fit12$resid)
+
+
+### Modèle (xiii)
+
+(fit13 <- Arima(dioxcar, order=c(1,1,3),
+                fixed=c(NA, NA, 0, NA, NA),
+                seasonal=list(order=c(0,1,1), period=12)))
+
+t_stat(fit13)
+
+autoplot(fit13)
+
+residuals(fit13) %>% ggtsdisplay
+
+t.test(residuals(fit13))
+
+checkresiduals(fit13)
+
+shapiro.test(fit13$resid)
+
+
+### Modèle (xiv)
+
+(fit14 <- Arima(dioxcar, order=c(0,1,1),
+                seasonal=list(order=c(0,1,1), period=12)))
+
+t_stat(fit14)
+
+autoplot(fit14)
+
+residuals(fit14) %>% ggtsdisplay
+
+t.test(residuals(fit14))
+
+checkresiduals(fit14)
+
+shapiro.test(fit14$resid)
+
+
+### Modèle (xv)
+
+(fit15 <- Arima(dioxcar, order=c(1,1,3),
+                fixed=c(NA, NA, 0, NA, NA),
+                seasonal=list(order=c(0,1,1), period=12)))
+
+t_stat(fit15)
+
+autoplot(fit15)
+
+residuals(fit15) %>% ggtsdisplay
+
+t.test(residuals(fit15))
+
+checkresiduals(fit15)
+
+shapiro.test(fit15$resid)
+
+
+### Modèle (xvi) - Modèle retenu après quelques autres essais
+
+(fit16 <- Arima(dioxcar, order=c(0,1,9),
+                fixed=c(NA, 0, NA, 0, 0, 0, 0, 0, NA, NA),
+                seasonal=list(order=c(0,1,1), period=12)))
+
+t_stat(fit16)
+
+autoplot(fit16)
+
+residuals(fit16) %>% ggtsdisplay
+
+t.test(residuals(fit16))
+
+checkresiduals(fit16)
+
+shapiro.test(fit16$resid)
+
+
+### Comparaison des modèles ARIMA
+
+modeles <- list(fit1, fit2, fit3, fit4, fit5, fit6, fit7, fit8, fit9, 
+                fit10, fit11, fit12, fit13, fit14, fit15, fit16)
+noms <- c("fit1", "fit2", "fit3", "fit4", "fit5", "fit6", "fit7", "fit8", 
+          "fit9", "fit10", "fit11", "fit12", "fit13", "fit14", "fit15", "fit16")
+
+comparaison_arima <- data.frame(
+  Modele = noms,
+  AIC = sapply(modeles, AIC),
+  BIC = sapply(modeles, BIC),
+  AICc = sapply(modeles, function(x) x$aicc)
+)
+
+comparaison_arima <- comparaison_arima[order(comparaison_arima$AIC),]
+print(comparaison_arima)
+
+
+### Prévisions avec le modèle (xvi)
+
+h <- 24
+
+fit16 %>% forecast(h=h) %>% autoplot() + 
+  ylab("Émissions mensuelles de CO2 - Volcan Etna") + 
+  xlab("Années")
+
+
+## ou en zoomant
+
+fit16 %>% forecast(h=24) %>% autoplot() +
+  xlim(c(2020, 2027)) + 
+  ylab("Émissions mensuelles de CO2 - Volcan Etna") + 
+  xlab("Années") ## zoom
+
+accuracy(fit16)  ## mesures d'erreur
+
+
+##### Prévisions par ets
+
+(fit.ets <- ets(dioxcar))
+
+summary(fit.ets)
+
+autoplot(fit.ets)
+
+checkresiduals(fit.ets)
+
+shapiro.test(fit.ets$residuals)
+
+
+### Prévisions par le modèle ets
+
+fit.ets %>% forecast(h=24) %>%
+  autoplot() +
+  ylab("Émissions de CO2")
+
+fit.ets %>% forecast(h=24) %>% autoplot() +
+  xlim(c(2020, 2027)) + 
+  ylab("Émissions mensuelles de CO2") + 
+  xlab("Années") ## zoom
+
+accuracy(fit.ets)  ## mesures d'erreur
+
+
+##### Prévisions par Holt-Winters
+
+fit.hw <- hw(dioxcar, seasonal="additive", h=24)
+
+summary(fit.hw)
+
+autoplot(fit.hw$model) +
+  ggtitle("Décomposition Holt-Winters - Composantes") +
+  xlab("Années")
+
+fit.hw %>% autoplot() +
+  ggtitle("Prévisions Holt-Winters Additif - 24 mois") +
+  xlab("Années") + ylab("CO2 (ppm)")
+
+fit.hw %>% autoplot() +
+  xlim(c(2020, 2027)) +
+  ggtitle("Prévisions Holt-Winters - Zoom 2020-2027") +
+  xlab("Années") + ylab("CO2 (ppm)") ## zoom
+
+checkresiduals(fit.hw)
+
+accuracy(fit.hw)  ## mesures d'erreur
+
+
+##### Prévisions par Tbats
+
+fit.tb <- tbats(dioxcar)
+
+plot(forecast(fit.tb))
+
+plot(forecast(fit.tb), xlim=c(2020, 2027)) ## zoom
+
+accuracy(fit.tb)
+
+
+###### Prévisions par stl
+
+STL <- stlf(dioxcar, h=24, biasadj=TRUE)
+
+plot(STL)
+
+plot(STL, xlim=c(2020, 2027)) ## zoom
+
+accuracy(STL)
+
+
+
+
+
+##############################################################
+#### Combinaisons de prévisions 
+##############################################################
+
+### Préparation des données
+
+train <- window(dioxcar, end=c(2022,12))
+test <- window(dioxcar, start=c(2023,1))
+h <- length(test)
+
+
+### Calcul des prévisions par différentes méthodes
+
+ETS <- forecast(ets(train), h=h)
+ARIMA <- forecast(Arima(train, order=c(0,1,9),
+                        fixed=c(NA, 0, NA, 0, 0, 0, 0, 0, NA, NA),
+                        seasonal=list(order=c(0,1,1), period=12)), h=h)
+STL <- stlf(train, h=h, biasadj=TRUE)
+TBATS <- forecast(tbats(train, biasadj=TRUE), h=h)
+HW <- hw(train, seasonal="additive", h=h)
+
+
+### Calcul de la combinaison (moyenne des 5 méthodes)
+
+Combinaison_mean <- (ETS[["mean"]] + ARIMA[["mean"]] +
+                       STL[["mean"]] + TBATS[["mean"]] + HW[["mean"]])/5
+
+Combinaison <- ts(Combinaison_mean, start=c(2023,1), frequency=12)
+
+
+### Graphique 1 : Vue complète (toute la série)
+
+autoplot(dioxcar) +
+  autolayer(ETS, series="ETS", PI=FALSE) +
+  autolayer(ARIMA, series="ARIMA", PI=FALSE) +
+  autolayer(STL, series="STL", PI=FALSE) +
+  autolayer(TBATS, series="TBATS", PI=FALSE) +
+  autolayer(HW, series="Holt-Winters", PI=FALSE) +
+  xlab("Années") + ylab("CO2 (ppm)") +
+  ggtitle("Comparaison des prévisions - Émissions de CO2, Volcan Etna")
+
+
+### Graphique 2 : Zoom 2020-2025 avec données réelles
+
+autoplot(dioxcar) +
+  autolayer(ETS, series="ETS", PI=FALSE) +
+  autolayer(ARIMA, series="ARIMA", PI=FALSE) +
+  autolayer(STL, series="STL", PI=FALSE) +
+  autolayer(TBATS, series="TBATS", PI=FALSE) +
+  autolayer(HW, series="Holt-Winters", PI=FALSE) +
+  autolayer(test, series="Données réelles 2023-2024", color="black", size=1, linetype="solid") +
+  xlim(c(2020, 2025)) +
+  ylim(c(340, 365)) +
+  xlab("Années") + ylab("CO2 (ppm)") +
+  ggtitle("Comparaison des prévisions - ZOOM 2020-2025")
+
+
+### Graphique 3 : Super zoom 2022-2025 AVEC COMBINAISON (méthode plot)
+
+plot(window(dioxcar, start=c(2022,1)), 
+     xlim=c(2022, 2025), ylim=c(345, 365),
+     main="Comparaison des prévisions avec Combinaison - ZOOM 2022-2025",
+     xlab="Années", ylab="CO2 (ppm)", 
+     lwd=2, col="black")
+
+# Ajout des prévisions de chaque méthode
+lines(ETS$mean, col="orange", lwd=1.5, lty=1)
+lines(ARIMA$mean, col="blue", lwd=1.5, lty=1)
+lines(STL$mean, col="cyan", lwd=1.5, lty=1)
+lines(TBATS$mean, col="purple", lwd=1.5, lty=1)
+lines(HW$mean, col="green", lwd=1.5, lty=1)
+lines(Combinaison, col="red", lwd=2.5, lty=1)  # COMBINAISON EN ROUGE ÉPAIS
+lines(test, col="black", lwd=2, lty=2)  # Données réelles en pointillé
+
+# Légende
+legend("topleft", 
+       legend=c("Série historique", "ETS", "ARIMA", "STL", "TBATS", 
+                "Holt-Winters", "Combinaison", "Données réelles 2023-24"),
+       col=c("black", "orange", "blue", "cyan", "purple", "green", "red", "black"),
+       lwd=c(2, 1.5, 1.5, 1.5, 1.5, 1.5, 2.5, 2),
+       lty=c(1, 1, 1, 1, 1, 1, 1, 2),
+       cex=0.7,
+       bg="white")
+
+
+
+### Calcul des performances (RMSE sur l'ensemble de test)
+
+resultats_combinaisons <- c(
+  ETS = accuracy(ETS, test)["Test set","RMSE"],
+  ARIMA = accuracy(ARIMA, test)["Test set","RMSE"],
+  STL = accuracy(STL, test)["Test set","RMSE"],
+  TBATS = accuracy(TBATS, test)["Test set","RMSE"],
+  HW = accuracy(HW, test)["Test set","RMSE"],
+  Combinaison = accuracy(Combinaison, test)["Test set","RMSE"]
+)
+
+print(resultats_combinaisons)
+
+
+### Tableau récapitulatif formaté
+
+cat("\n=== PERFORMANCES DES MÉTHODES DE PRÉVISION (RMSE sur test 2023-2024) ===\n\n")
+resultats_df <- data.frame(
+  Méthode = names(resultats_combinaisons),
+  RMSE = round(resultats_combinaisons, 4),
+  Rang = rank(resultats_combinaisons)
+)
+resultats_df <- resultats_df[order(resultats_df$RMSE),]
+rownames(resultats_df) <- NULL
+print(resultats_df)
+
+cat("\n*** Meilleure méthode : ", resultats_df$Méthode[1], 
+    " (RMSE = ", round(resultats_df$RMSE[1], 4), ")\n", sep="")
+
+
+### Graphique comparatif des RMSE
+
+barplot(sort(resultats_combinaisons), 
+        main="Comparaison des performances (RMSE sur test)",
+        ylab="RMSE", 
+        xlab="Méthodes",
+        col=c("green", "orange", "yellow", "pink", "lightblue", "red"),
+        las=2,
+        cex.names=0.8)
+abline(h=min(resultats_combinaisons), col="darkgreen", lwd=2, lty=2)
+text(x=1, y=min(resultats_combinaisons)+0.05, 
+     labels=paste("Meilleur: ", round(min(resultats_combinaisons), 4)), 
+     pos=4, col="darkgreen", font=2)
+
+
+### Analyse des écarts entre méthodes
+
+
+  
+  ## 📊 Commentaire pour le rapport
+  ```
+### Combinaisons de prévisions
+
+Cinq méthodes de prévision ont été comparées sur l'ensemble de test (2023-2024) : 
+ETS, ARIMA, STL, TBATS et Holt-Winters. Une sixième approche, la combinaison, 
+calcule la moyenne arithmétique des prévisions des cinq méthodes.
+
+Les performances mesurées par le RMSE révèlent que :
+- ETS présente les meilleures performances (RMSE = 0.336)
+- La combinaison offre des résultats intermédiaires (RMSE = 0.554)
+- ARIMA, malgré son meilleur AIC, affiche un RMSE de 0.568
+
+Le graphique zoom montre que toutes les méthodes capturent correctement la 
+tendance et la saisonnalité, mais avec des écarts variables par rapport aux 
+données réelles. La combinaison, en moyennant les prévisions, atténue les 
+erreurs extrêmes et offre une robustesse accrue, bien qu'elle ne surpasse 
+pas la meilleure méthode individuelle (ETS) dans ce cas particulier.
+### Essai de robustesse sur deux ans.
+
+train <- window(dioxcar, end=c(2022,12))
+test <- window(dioxcar, start=c(2023,1))
+h <- length(test)
+
+(dioxcar.modele <- Arima(train, order=c(0,1,9),
+                         fixed=c(NA, 0, NA, 0, 0, 0, 0, 0, NA, NA),
+                         seasonal=list(order=c(0,1,1), period=12)))
+
+t_stat(dioxcar.modele)
+
+autoplot(dioxcar.modele)
+
+t.test(residuals(dioxcar.modele))
+
+residuals(dioxcar.modele) %>% ggtsdisplay
+
+checkresiduals(dioxcar.modele) 
+
+shapiro.test(dioxcar.modele$resid)
+
+plot(forecast(dioxcar.modele, h=h))
+lines(dioxcar)
+
+plot(forecast(dioxcar.modele, h=h), xlim=c(2020, 2025)) ## zoom
+lines(dioxcar)
+
+accuracy(dioxcar.modele)  ## mesures d'erreur
+
+
+#### Robustesse par ets
+
+fit.ets.modele <- ets(train)
+
+plot(forecast(fit.ets.modele))
+lines(dioxcar)
+
+plot(forecast(fit.ets.modele), xlim=c(2020, 2025)) ## zoom
+lines(dioxcar)
+
+accuracy(fit.ets.modele)
+
+
+#### Robustesse par Holt-Winters
+
+fit.hw.modele <- hw(train, seasonal="additive", h=h)
+
+plot(forecast(fit.hw.modele))
+lines(dioxcar)
+
+plot(forecast(fit.hw.modele), xlim=c(2020, 2025)) ## zoom
+lines(dioxcar)
+
+accuracy(fit.hw.modele)
+
+
+#### Robustesse par TBATS
+
+fit.tb.modele <- tbats(train)
+
+plot(forecast(fit.tb.modele, h=h))
+lines(dioxcar)
+
+plot(forecast(fit.tb.modele, h=h), xlim=c(2020, 2025)) ## zoom
+lines(dioxcar)
+
+accuracy(fit.tb.modele)
+
+
+#### Robustesse par STL
+
+fit.stl.modele <- stlf(train, h=h, biasadj=TRUE)
+
+plot(forecast(fit.stl.modele))
+lines(dioxcar)
+
+plot(forecast(fit.stl.modele), xlim=c(2020, 2025)) ## zoom
+lines(dioxcar)
+
+accuracy(fit.stl.modele)
+
+
+#Graphique Finale
+# 1. Préparation des forecasts (série complète)
+forecast_arima <- forecast(fit16, h=24)
+forecast_ets <- forecast(fit.ets, h=24)
+
+# 2. Graphique zoomé 2020-2027
+autoplot(window(dioxcar, start=c(2020,1))) +
+  autolayer(forecast_arima, series="ARIMA(0,1,9)(0,1,1)[12]", PI=TRUE, alpha=0.4) +
+  autolayer(forecast_ets, series="ETS(M,A,A)", PI=TRUE, alpha=0.4) +
+  xlim(c(2020, 2027)) +
+  ylim(c(340, 370)) +
+  ylab("Émissions mensuelles de CO2 (ppm)") + 
+  xlab("Années") +
+  ggtitle("Prévisions 2024-2026 : Comparaison ARIMA vs ETS") +
+  labs(subtitle = "ARIMA : AIC optimal (132.74) | ETS : RMSE test optimal (0.336)") +
+  theme_minimal() +
+  theme(legend.position = "bottom",
+        plot.title = element_text(face = "bold", size = 14),
+        plot.subtitle = element_text(size = 10, color = "gray40"))
+
+
+
+
